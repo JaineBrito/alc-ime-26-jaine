@@ -1,0 +1,146 @@
+
+import numpy as np
+from scipy.linalg import lu
+
+
+def eliminacao_gauss_pivotamento(A):
+
+    A = np.array(A, dtype=float)
+
+    n = A.shape[0]
+
+    if A.ndim != 2 or A.shape[1] != n:
+        raise ValueError("A matriz deve ser quadrada.")
+
+    U = A.copy()
+    L = np.eye(n)
+    P = np.eye(n)
+
+    for k in range(n - 1):
+
+        # Seleção do pivô pelo maior valor absoluto
+        p = k + np.argmax(np.abs(U[k:, k]))
+
+        # Verificação do pivô
+        if np.isclose(U[p, k], 0):
+            raise np.linalg.LinAlgError(
+                "Matriz singular: não foi possível continuar."
+            )
+
+        # Troca de linhas, quando necessário
+        if p != k:
+
+            U[[k, p], :] = U[[p, k], :]
+            P[[k, p], :] = P[[p, k], :]
+
+            # Atualização dos multiplicadores já calculados
+            if k > 0:
+                L[[k, p], :k] = L[[p, k], :k]
+
+        # Eliminação de Gauss
+        for i in range(k + 1, n):
+
+            m = U[i, k] / U[k, k]
+
+            L[i, k] = m
+
+            U[i, k:] = U[i, k:] - m * U[k, k:]
+
+            U[i, k] = 0.0
+
+    # Verificação do último pivô
+    if np.isclose(U[n - 1, n - 1], 0):
+        raise np.linalg.LinAlgError("Matriz singular.")
+
+    return P, L, U
+
+
+# ==========================================
+# Matriz de teste
+# ==========================================
+
+A = np.array([
+    [0, 2, 1],
+    [1, 1, 0],
+    [2, 1, 1]
+], dtype=float)
+
+
+# ==========================================
+# Fatoração LU com pivotamento parcial
+# ==========================================
+
+P, L, U = eliminacao_gauss_pivotamento(A)
+
+print("===== Eliminação de Gauss com Pivotamento Parcial =====")
+
+print("\nMatriz A:")
+print(A)
+
+print("\nMatriz P:")
+print(P)
+
+print("\nMatriz L:")
+print(L)
+
+print("\nMatriz U:")
+print(U)
+
+
+# ==========================================
+# Verificação da fatoração PA = LU
+# ==========================================
+
+print("\n===== Verificação da Fatoração =====")
+
+print("\nResultado de PA:")
+print(P @ A)
+
+print("\nResultado de LU:")
+print(L @ U)
+
+print("\nVerificação PA = LU:")
+print(np.allclose(P @ A, L @ U))
+
+
+# ==========================================
+# Comparação com scipy.linalg.lu
+# ==========================================
+
+P_scipy, L_scipy, U_scipy = lu(A)
+
+print("\n===== Comparação com SciPy =====")
+
+print("\nMatriz P do SciPy:")
+print(P_scipy)
+
+print("\nMatriz L do SciPy:")
+print(L_scipy)
+
+print("\nMatriz U do SciPy:")
+print(U_scipy)
+
+
+# ==========================================
+# Comparação dos resultados
+# ==========================================
+
+print("\n===== Comparação das Matrizes =====")
+
+print("\nComparação de L:")
+print(np.allclose(L, L_scipy))
+
+print("\nComparação de U:")
+print(np.allclose(U, U_scipy))
+
+print("\nComparação de P com P_scipy.T:")
+print(np.allclose(P, P_scipy.T))
+
+
+# ==========================================
+# Verificação da convenção do SciPy
+# ==========================================
+
+print("\nVerificação A = P_scipy @ L_scipy @ U_scipy:")
+
+print(np.allclose(A, P_scipy @ L_scipy @ U_scipy))
